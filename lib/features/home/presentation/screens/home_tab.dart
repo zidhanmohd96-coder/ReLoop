@@ -299,7 +299,7 @@ class _HomeTabState extends State<HomeTab> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      'PREMIUM RECYCLING',
+                      'DEPENDABLE RECYCLING',
                       style: TextStyle(
                         color: isDark
                             ? AppTheme.mintGreen
@@ -380,7 +380,12 @@ class _HomeTabState extends State<HomeTab> {
             Consumer<AppState>(
               builder: (context, appState, _) {
                 final initials = appState.userName.isNotEmpty
-                    ? appState.userName.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join().toUpperCase()
+                    ? appState.userName
+                          .split(' ')
+                          .map((e) => e.isNotEmpty ? e[0] : '')
+                          .take(2)
+                          .join()
+                          .toUpperCase()
                     : 'U';
                 return Container(
                   width: 40,
@@ -397,7 +402,9 @@ class _HomeTabState extends State<HomeTab> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                        color: isDark
+                            ? AppTheme.mintGreen
+                            : AppTheme.forestGreen,
                       ),
                     ),
                   ),
@@ -567,6 +574,7 @@ class _HomeTabState extends State<HomeTab> {
                                                     : AppTheme.forestGreen,
                                               ),
                                               overflow: TextOverflow.ellipsis,
+                                              maxLines: 1,
                                             ),
                                           ],
                                         ),
@@ -690,8 +698,11 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                           child: offer['title'] == "Eco Warrior"
                               ? const Text(
-                                  'Coming Soon!!!',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  'COMING SOON!',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
                                 )
                               : const Text(
                                   'CLAIM NOW',
@@ -1804,13 +1815,17 @@ class _HomeTabState extends State<HomeTab> {
                           Icon(
                             LucideIcons.inbox,
                             size: 48,
-                            color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+                            color: isDark
+                                ? Colors.grey.shade700
+                                : Colors.grey.shade300,
                           ),
                           const SizedBox(height: 16),
                           Text(
                             'No points earned yet',
                             style: TextStyle(
-                              color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
+                              color: isDark
+                                  ? Colors.grey.shade500
+                                  : Colors.grey.shade400,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1818,7 +1833,9 @@ class _HomeTabState extends State<HomeTab> {
                           Text(
                             'Complete your first pickup to earn points!',
                             style: TextStyle(
-                              color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
+                              color: isDark
+                                  ? Colors.grey.shade600
+                                  : Colors.grey.shade400,
                               fontSize: 12,
                             ),
                           ),
@@ -1830,11 +1847,14 @@ class _HomeTabState extends State<HomeTab> {
                       itemBuilder: (context, index) {
                         final b = completedBookings[index];
                         return _buildHistoryRow(
-                          context,
-                          '${b.scrapType} Recycling',
-                          '+${b.pointsEarned} pts',
-                          b.scheduledDate,
-                        ).animate().fadeIn(delay: (100 * (index + 1)).ms).slideY(begin: 0.1, end: 0);
+                              context,
+                              '${b.scrapType} Recycling',
+                              '+${b.pointsEarned} pts',
+                              b.scheduledDate,
+                            )
+                            .animate()
+                            .fadeIn(delay: (100 * (index + 1)).ms)
+                            .slideY(begin: 0.1, end: 0);
                       },
                     ),
             ),

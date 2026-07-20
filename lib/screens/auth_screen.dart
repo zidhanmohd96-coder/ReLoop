@@ -94,14 +94,15 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     try {
-      if (appState.isFirebaseEnabled) {
-        if (_isLogin) {
-          await appState.signInWithIdentifierAndPassword(identifier, password);
-        } else {
-          await appState.signUpWithIdentifierAndPassword(name, identifier, password);
-        }
+      if (_isLogin) {
+        await appState.signInWithIdentifierAndPassword(identifier, password);
+      } else {
+        await appState.signUpWithIdentifierAndPassword(
+          name,
+          identifier,
+          password,
+        );
       }
-      
       if (mounted) {
         _navigateToHome();
       }
@@ -123,13 +124,14 @@ class _AuthScreenState extends State<AuthScreen> {
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
         backgroundColor: Colors.redAccent,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: const EdgeInsets.all(16),
       ),
     );
@@ -293,7 +295,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   : Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 20),
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(24),
+                                borderRadius: BorderRadius.circular(24),
                               ),
                               elevation: 8,
                               shadowColor:
@@ -320,7 +322,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                           ),
                         )
-
                         .animate()
                         .fadeIn(delay: 400.ms)
                         .scale(curve: Curves.easeOutBack),
@@ -392,7 +393,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     //     ),
                     //   ),
                     // ).animate().fadeIn(delay: 550.ms),
-
                     const SizedBox(height: 32),
 
                     // Toggle

@@ -19,19 +19,22 @@ class AppConstants {
       'name': 'Paper',
       'price': '₹17',
       'icon': LucideIcons.bookOpen,
-      'details': 'Includes old newspapers, magazines, and notebooks. Please ensure they are dry and not contaminated with food waste.',
+      'details':
+          'Includes old newspapers, magazines, and notebooks. Please ensure they are dry and not contaminated with food waste.',
     },
     {
       'name': 'Cardboard',
       'price': '₹10',
       'icon': LucideIcons.package,
-      'details': 'Shipping boxes, packaging, and brown paper. Please flatten the boxes to save space.',
+      'details':
+          'Shipping boxes, packaging, and brown paper. Please flatten the boxes to save space.',
     },
     {
       'name': 'Books',
       'price': '₹16',
       'icon': LucideIcons.library,
-      'details': 'Old textbooks, novels, and hardbounds. Heavily damaged or missing covers are also accepted.',
+      'details':
+          'Old textbooks, novels, and hardbounds. Heavily damaged or missing covers are also accepted.',
     },
   ];
 
@@ -50,11 +53,41 @@ class AppConstants {
 
   // ── COVERAGE & COVERAGE DATA ──
   static const List<Map<String, dynamic>> coverageZones = [
-    {'name': 'Kochi', 'status': 'Fully operational', 'active': true, 'x': 0.55, 'y': 0.58},
-    {'name': 'Thrissur', 'status': 'Fully operational', 'active': true, 'x': 0.48, 'y': 0.44},
-    {'name': 'Calicut', 'status': 'Launching Q3 2026', 'active': false, 'x': 0.40, 'y': 0.26},
-    {'name': 'Trivandrum', 'status': 'Launching Q4 2026', 'active': false, 'x': 0.45, 'y': 0.85},
-    {'name': 'Kannur', 'status': 'Launching Q1 2027', 'active': false, 'x': 0.55, 'y': 0.10},
+    {
+      'name': 'Kochi',
+      'status': 'Fully operational',
+      'active': true,
+      'x': 0.55,
+      'y': 0.58,
+    },
+    {
+      'name': 'Thrissur',
+      'status': 'Launching Q3 2027',
+      'active': true,
+      'x': 0.48,
+      'y': 0.44,
+    },
+    {
+      'name': 'Calicut',
+      'status': 'Launching Q3 2027',
+      'active': false,
+      'x': 0.40,
+      'y': 0.26,
+    },
+    {
+      'name': 'Trivandrum',
+      'status': 'Launching Q4 2027',
+      'active': false,
+      'x': 0.45,
+      'y': 0.85,
+    },
+    {
+      'name': 'Kannur',
+      'status': 'Launching Q1 2027',
+      'active': false,
+      'x': 0.55,
+      'y': 0.10,
+    },
   ];
 
   // ── CUSTOMER REVIEWS ──
@@ -66,7 +99,8 @@ class AppConstants {
     },
     {
       'name': 'Sadiq.',
-      'review': 'Great app to recycle old newspapers. Got my eco points instantly.',
+      'review':
+          'Great app to recycle old newspapers. Got my eco points instantly.',
       'rating': 5,
     },
     {
