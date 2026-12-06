@@ -59,27 +59,27 @@ class AppTheme {
   }) {
     final isDark = color.computeLuminance() < 0.5;
     return BoxDecoration(
-      color: color.withOpacity(0.95), // Slight glass effect
+      color: color.withValues(alpha: 0.95), // Slight glass effect
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
         color: isDark
-            ? Colors.white.withOpacity(0.1)
-            : Colors.white.withOpacity(0.8),
+            ? Colors.white.withValues(alpha: 0.1)
+            : Colors.white.withValues(alpha: 0.8),
         width: 1.5,
       ),
       boxShadow: [
         BoxShadow(
           color: isDark
-              ? Colors.black.withOpacity(0.3)
-              : Colors.black.withOpacity(0.08),
+              ? Colors.black.withValues(alpha: 0.3)
+              : Colors.black.withValues(alpha: 0.08),
           offset: const Offset(6, 6),
           blurRadius: 16,
           spreadRadius: 0,
         ),
         BoxShadow(
           color: isDark
-              ? Colors.white.withOpacity(0.02)
-              : Colors.white.withOpacity(0.9),
+              ? Colors.white.withValues(alpha: 0.02)
+              : Colors.white.withValues(alpha: 0.9),
           offset: const Offset(-6, -6),
           blurRadius: 16,
           spreadRadius: 0,
@@ -96,17 +96,17 @@ class AppTheme {
       color: color,
       borderRadius: BorderRadius.circular(borderRadius),
       border: Border.all(
-        color: Colors.white.withOpacity(0.06),
+        color: Colors.white.withValues(alpha: 0.06),
         width: 1,
       ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.4),
+          color: Colors.black.withValues(alpha: 0.4),
           offset: const Offset(4, 4),
           blurRadius: 12,
         ),
         BoxShadow(
-          color: Colors.white.withOpacity(0.03),
+          color: Colors.white.withValues(alpha: 0.03),
           offset: const Offset(-2, -2),
           blurRadius: 8,
         ),

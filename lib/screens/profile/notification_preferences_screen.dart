@@ -1,19 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/app_state.dart';
 
 class NotificationPreferencesScreen extends StatefulWidget {
   const NotificationPreferencesScreen({super.key});
 
   @override
-  State<NotificationPreferencesScreen> createState() => _NotificationPreferencesScreenState();
+  State<NotificationPreferencesScreen> createState() =>
+      _NotificationPreferencesScreenState();
 }
 
-class _NotificationPreferencesScreenState extends State<NotificationPreferencesScreen> {
-  bool _pushNotifications = true;
-  bool _emailNotifications = false;
-  bool _smsNotifications = true;
-  bool _pickupAlerts = true;
-  bool _rewardAlerts = true;
-  bool _promoAlerts = false;
+class _NotificationPreferencesScreenState
+    extends State<NotificationPreferencesScreen> {
+  late bool _pushNotifications;
+  late bool _emailNotifications;
+  late bool _smsNotifications;
+  late bool _pickupAlerts;
+  late bool _rewardAlerts;
+  late bool _promoAlerts;
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = Provider.of<AppState>(context, listen: false).userProfile;
+    _pushNotifications = profile.pushNotifications;
+    _emailNotifications = profile.emailNotifications;
+    _smsNotifications = profile.smsNotifications;
+    _pickupAlerts = profile.pickupAlerts;
+    _rewardAlerts = profile.rewardAlerts;
+    _promoAlerts = profile.promoAlerts;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +37,7 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Notification Settings',
@@ -32,7 +48,7 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -127,10 +143,21 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
                     elevation: 0,
                   ),
                   onPressed: () {
+                    Provider.of<AppState>(
+                      context,
+                      listen: false,
+                    ).updateNotificationPreferences(
+                      push: _pushNotifications,
+                      sms: _smsNotifications,
+                      email: _emailNotifications,
+                      pickupAlerts: _pickupAlerts,
+                      rewardAlerts: _rewardAlerts,
+                      promoAlerts: _promoAlerts,
+                    );
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Row(
-                          children: const [
+                        content: const Row(
+                          children: [
                             Icon(Icons.check_circle_rounded, color: Colors.white),
                             SizedBox(width: 12),
                             Text('Preferences saved successfully!'),
@@ -191,13 +218,13 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[200]!,
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[200]!,
         ),
         boxShadow: isDark
             ? []
             : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 )
@@ -209,7 +236,7 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 24),
@@ -238,7 +265,7 @@ class _NotificationPreferencesScreenState extends State<NotificationPreferencesS
           ),
           Switch.adaptive(
             value: value,
-            activeColor: const Color(0xFF0D9488),
+            activeThumbColor: const Color(0xFF0D9488),
             onChanged: onChanged,
           ),
         ],

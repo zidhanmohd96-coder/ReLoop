@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:provider/provider.dart';
+import '../../providers/app_state.dart';
+import '../../theme.dart';
 
 class PersonalInformationScreen extends StatefulWidget {
   const PersonalInformationScreen({super.key});
@@ -10,11 +13,28 @@ class PersonalInformationScreen extends StatefulWidget {
 }
 
 class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
-  final _nameController = TextEditingController(text: 'John Doe');
-  final _emailController = TextEditingController(text: 'john.doe@example.com');
-  final _phoneController = TextEditingController(text: '+91 77369 50910');
-  final _dobController = TextEditingController(text: '15/08/1995');
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _dobController;
+  late final TextEditingController _upiController;
   String _gender = 'Male';
+
+  @override
+  void initState() {
+    super.initState();
+    final profile = Provider.of<AppState>(context, listen: false).userProfile;
+    _nameController = TextEditingController(
+      text: profile.fullName == 'Guest User' ? '' : profile.fullName,
+    );
+    _emailController = TextEditingController(text: profile.email);
+    _phoneController = TextEditingController(text: profile.phone);
+    _dobController = TextEditingController(text: profile.dob);
+    _upiController = TextEditingController(text: profile.upiId);
+    _gender = ['Male', 'Female', 'Other'].contains(profile.gender)
+        ? profile.gender
+        : 'Male';
+  }
 
   @override
   void dispose() {
@@ -22,16 +42,63 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     _dobController.dispose();
+    _upiController.dispose();
     super.dispose();
+  }
+
+  void _saveProfile() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your full name.')),
+      );
+      return;
+    }
+
+    Provider.of<AppState>(context, listen: false).updateUserProfile(
+      fullName: name,
+      email: _emailController.text.trim(),
+      phone: _phoneController.text.trim(),
+      dob: _dobController.text.trim(),
+      gender: _gender,
+      upiId: _upiController.text.trim(),
+    );
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: Colors.white),
+            SizedBox(width: 12),
+            Text('Profile updated successfully!'),
+          ],
+        ),
+        backgroundColor: const Color(0xFF0D9488),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final displayName = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : Provider.of<AppState>(context).userName;
+    final initials = displayName.isNotEmpty
+        ? displayName
+              .split(' ')
+              .map((e) => e.isNotEmpty ? e[0] : '')
+              .take(2)
+              .join()
+              .toUpperCase()
+        : 'U';
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Personal Information',
@@ -44,7 +111,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -55,62 +122,32 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Premium Avatar Picker
               Center(
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF0D9488),
-                          width: 3,
-                        ),
-                        boxShadow: isDark
-                            ? []
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.05),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                      ),
-                      child: ClipOval(
-                        child: Image.network(
-                          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: Colors.grey[300],
-                                child: const Icon(
-                                  LucideIcons.user,
-                                  size: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                        ),
+                child: Container(
+                  width: 110,
+                  height: 110,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark
+                        ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                        : AppTheme.forestGreen.withValues(alpha: 0.1),
+                    border: Border.all(
+                      color: const Color(0xFF0D9488),
+                      width: 3,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      initials,
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppTheme.mintGreen
+                            : AppTheme.forestGreen,
                       ),
                     ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF0D9488),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          LucideIcons.camera,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 36),
@@ -129,28 +166,10 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
               const SizedBox(height: 8),
               _buildClayTextField(
                 controller: _phoneController,
-                hint: 'Enter your phone number',
+                hint: 'Enter your 10-digit mobile number',
                 icon: LucideIcons.phone,
                 isDark: isDark,
-                enabled: false,
-                suffix: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'Verified',
-                    style: TextStyle(
-                      color: Colors.green,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+                keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 20),
 
@@ -160,6 +179,17 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                 controller: _emailController,
                 hint: 'Enter your email address',
                 icon: LucideIcons.mail,
+                isDark: isDark,
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 20),
+
+              _buildFieldLabel(context, 'UPI ID for Payouts'),
+              const SizedBox(height: 8),
+              _buildClayTextField(
+                controller: _upiController,
+                hint: 'e.g. name@okaxis',
+                icon: LucideIcons.indianRupee,
                 isDark: isDark,
               ),
               const SizedBox(height: 20),
@@ -198,7 +228,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isDark
-                                  ? Colors.white.withOpacity(0.05)
+                                  ? Colors.white.withValues(alpha: 0.05)
                                   : Colors.grey[200]!,
                             ),
                           ),
@@ -223,7 +253,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                                   )
                                   .toList(),
                               onChanged: (val) {
-                                if (val != null) setState(() => _gender = val);
+                                if (val != null) {
+                                  setState(() => _gender = val);
+                                }
                               },
                             ),
                           ),
@@ -247,28 +279,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                     ),
                     elevation: 0,
                   ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Row(
-                          children: const [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 12),
-                            Text('Profile updated successfully!'),
-                          ],
-                        ),
-                        backgroundColor: const Color(0xFF0D9488),
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    );
-                    Navigator.pop(context);
-                  },
+                  onPressed: _saveProfile,
                   child: const Text(
                     'Save Changes',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -286,10 +297,10 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   Widget _buildFieldLabel(BuildContext context, String label) {
     return Text(
       label,
-      style: TextStyle(
+      style: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.bold,
-        color: const Color(0xFF0D9488),
+        color: Color(0xFF0D9488),
       ),
     );
   }
@@ -299,8 +310,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     required String hint,
     required IconData icon,
     required bool isDark,
-    bool enabled = true,
-    Widget? suffix,
+    TextInputType? keyboardType,
   }) {
     return Container(
       height: 56,
@@ -308,7 +318,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[200]!,
+          color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[200]!,
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -319,9 +329,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
           Expanded(
             child: TextField(
               controller: controller,
-              enabled: enabled,
+              keyboardType: keyboardType,
               style: TextStyle(
-                color: isDark ? Colors.white : Colors.black54,
+                color: isDark ? Colors.white : Colors.black87,
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
               ),
@@ -337,7 +347,6 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
               ),
             ),
           ),
-          if (suffix != null) suffix,
         ],
       ),
     );

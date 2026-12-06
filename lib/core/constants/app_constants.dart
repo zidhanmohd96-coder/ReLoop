@@ -62,7 +62,7 @@ class AppConstants {
     },
     {
       'name': 'Thrissur',
-      'status': 'Launching Q3 2027',
+      'status': 'Fully operational',
       'active': true,
       'x': 0.48,
       'y': 0.44,

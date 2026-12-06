@@ -9,8 +9,8 @@ class KeralaOutlinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = isDark
-          ? Colors.white.withOpacity(0.05)
-          : Colors.black.withOpacity(0.03)
+          ? Colors.white.withValues(alpha: 0.05)
+          : Colors.black.withValues(alpha: 0.03)
       ..style = PaintingStyle.fill;
 
     final path = Path();
@@ -29,8 +29,8 @@ class KeralaOutlinePainter extends CustomPainter {
 
     final strokePaint = Paint()
       ..color = isDark
-          ? Colors.white.withOpacity(0.1)
-          : Colors.black.withOpacity(0.05)
+          ? Colors.white.withValues(alpha: 0.1)
+          : Colors.black.withValues(alpha: 0.05)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 

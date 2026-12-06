@@ -14,7 +14,7 @@ class _FaqScreenState extends State<FaqScreen> {
     {
       'question': 'How do I prepare my scrap for pickup?',
       'answer':
-          'Please segregate your recyclable materials into plastic bottles, papers/cardboards, metals, and electronics. Rinse out any food containers to avoid odors and contamination. You don\'t need to label them—our pickup executive will verify everything at your doorstep.',
+          'Please sort your dry recyclable paper materials into Newspaper, Cardboard (flattened boxes), Books, and Office Paper. Keep them dry and free from food waste or oil stains—our pickup executive will weigh and verify everything at your doorstep.',
     },
     {
       'question': 'How are green points and payments calculated?',
@@ -24,12 +24,12 @@ class _FaqScreenState extends State<FaqScreen> {
     {
       'question': 'What items are strictly prohibited?',
       'answer':
-          'We cannot accept household wet garbage, medical waste, hazardous chemicals, batteries with fluid leaks, radioactive materials, weapons, ammunition, or organic compost.',
+          'We currently collect dry Newspaper, Cardboard, Books, and Office Paper only. We cannot accept wet waste, food-contaminated cardboard, medical waste, hazardous chemicals, or electronic/battery waste.',
     },
     {
       'question': 'Is there a minimum weight requirement for pickups?',
       'answer':
-          'Yes, the minimum required weight is 5 kg in aggregate across all categories. This helps us minimize transport carbon emissions and coordinate collection routes efficiently.',
+          'Yes, the minimum required weight is 5 kg in aggregate across all paper categories. This helps us minimize transport carbon emissions and coordinate collection routes efficiently.',
     },
     {
       'question': 'How can I refer a friend and earn rewards?',
@@ -39,7 +39,7 @@ class _FaqScreenState extends State<FaqScreen> {
     {
       'question': 'In which cities is ReLoop service active?',
       'answer':
-          'We are currently operating active routes throughout Kochi, Trivandrum, Kozhikode, and Thrissur. We are actively expanding to new cities weekly.',
+          'ReLoop is currently live in Kochi and Thrissur, and expanding soon to Calicut, Trivandrum, and Kannur.',
     },
   ];
 
@@ -59,7 +59,7 @@ class _FaqScreenState extends State<FaqScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'FAQ & Help Center',
@@ -72,7 +72,7 @@ class _FaqScreenState extends State<FaqScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -89,7 +89,7 @@ class _FaqScreenState extends State<FaqScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0D9488).withOpacity(0.08),
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Row(
@@ -97,7 +97,7 @@ class _FaqScreenState extends State<FaqScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0D9488).withOpacity(0.2),
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -141,7 +141,7 @@ class _FaqScreenState extends State<FaqScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.05)
+                          ? Colors.white.withValues(alpha: 0.05)
                           : Colors.grey[200]!,
                     ),
                   ),
@@ -204,7 +204,7 @@ class _FaqScreenState extends State<FaqScreen> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isDark
-                                ? Colors.white.withOpacity(0.05)
+                                ? Colors.white.withValues(alpha: 0.05)
                                 : Colors.grey[200]!,
                           ),
                         ),

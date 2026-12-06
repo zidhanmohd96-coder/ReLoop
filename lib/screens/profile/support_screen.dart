@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/business_config.dart';
+import '../../providers/app_state.dart';
 
 class SupportScreen extends StatefulWidget {
   final String title;
   final String description;
   final String initialMessage;
+  final String? bookingId;
 
   const SupportScreen({
     super.key,
     required this.title,
     required this.description,
     required this.initialMessage,
+    this.bookingId,
   });
 
   @override
@@ -33,6 +38,7 @@ class _SupportScreenState extends State<SupportScreen> {
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
     } else {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not launch WhatsApp. Please check if it is installed.')),
       );
@@ -44,6 +50,7 @@ class _SupportScreenState extends State<SupportScreen> {
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
     } else {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not launch telephone dialer.')),
       );
@@ -55,6 +62,7 @@ class _SupportScreenState extends State<SupportScreen> {
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
     } else {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not launch email client.')),
       );
@@ -62,7 +70,8 @@ class _SupportScreenState extends State<SupportScreen> {
   }
 
   void _submitTicket() {
-    if (_messageController.text.trim().isEmpty) {
+    final msg = _messageController.text.trim();
+    if (msg.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please describe your issue first.')),
       );
@@ -70,36 +79,43 @@ class _SupportScreenState extends State<SupportScreen> {
     }
 
     setState(() => _isSubmitting = true);
-
-    Future.delayed(const Duration(seconds: 2), () {
-      setState(() => _isSubmitting = false);
-      _messageController.clear();
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Row(
-            children: const [
-              Icon(Icons.check_circle_rounded, color: Color(0xFF0D9488)),
-              SizedBox(width: 12),
-              Text('Ticket Created!'),
-            ],
-          ),
-          content: const Text(
-            'We have received your support request. A support executive will call or text you shortly on your registered number.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.pop(context);
-              },
-              child: const Text('OK', style: TextStyle(color: Color(0xFF0D9488), fontWeight: FontWeight.bold)),
-            ),
+    Provider.of<AppState>(context, listen: false).submitSupportTicket(
+      msg,
+      bookingId: widget.bookingId,
+    );
+    setState(() => _isSubmitting = false);
+    _messageController.clear();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: Color(0xFF0D9488)),
+            SizedBox(width: 12),
+            Text('Ticket Created!'),
           ],
         ),
-      );
-    });
+        content: const Text(
+          'We have received your support request. A support executive will call or text you shortly on your registered number.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: const Text(
+              'OK',
+              style: TextStyle(
+                color: Color(0xFF0D9488),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -108,7 +124,7 @@ class _SupportScreenState extends State<SupportScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           widget.title,
@@ -119,7 +135,7 @@ class _SupportScreenState extends State<SupportScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onBackground),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -133,7 +149,7 @@ class _SupportScreenState extends State<SupportScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D9488).withOpacity(0.08),
+                  color: const Color(0xFF0D9488).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Column(
@@ -151,7 +167,7 @@ class _SupportScreenState extends State<SupportScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.15),
+                            color: Colors.green.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Text(
@@ -192,7 +208,10 @@ class _SupportScreenState extends State<SupportScreen> {
                 subtitle: 'Response time: < 3 mins',
                 icon: LucideIcons.messageSquare,
                 color: Colors.green,
-                onTap: () => _launchWhatsApp(widget.initialMessage, '+917736950910'),
+                onTap: () => _launchWhatsApp(
+                  widget.initialMessage,
+                  BusinessConfig.supportWhatsApp,
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -200,10 +219,10 @@ class _SupportScreenState extends State<SupportScreen> {
               _buildChannelRow(
                 context,
                 title: 'Call Support Helpline',
-                subtitle: 'Direct toll-free connect',
+                subtitle: 'Direct connect',
                 icon: LucideIcons.phone,
                 color: Colors.blue,
-                onTap: () => _makeCall('+917736950910'),
+                onTap: () => _makeCall(BusinessConfig.supportPhone),
               ),
               const SizedBox(height: 12),
 
@@ -215,7 +234,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 icon: LucideIcons.mail,
                 color: Colors.purple,
                 onTap: () => _sendEmail(
-                  'blabpa301@gmail.com',
+                  BusinessConfig.supportEmail,
                   'Support Request: Reloop User Help',
                   'Hi ReLoop Support,\n\nI have an issue with...',
                 ),
@@ -238,7 +257,7 @@ class _SupportScreenState extends State<SupportScreen> {
                   color: isDark ? const Color(0xFF1E293B) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[200]!,
+                    color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[200]!,
                   ),
                 ),
                 child: Column(
@@ -303,7 +322,7 @@ class _SupportScreenState extends State<SupportScreen> {
           color: isDark ? const Color(0xFF1E293B) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey[200]!,
+            color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[200]!,
           ),
         ),
         child: Row(
@@ -311,7 +330,7 @@ class _SupportScreenState extends State<SupportScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 20),

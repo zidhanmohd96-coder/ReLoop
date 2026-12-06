@@ -15,7 +15,11 @@ void main() {
   );
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => AppState())],
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AppState()..loadPersistedPreferences(),
+        ),
+      ],
       child: const MyApp(),
     ),
   );

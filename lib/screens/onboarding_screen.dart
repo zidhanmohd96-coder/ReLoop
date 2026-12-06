@@ -31,7 +31,7 @@ class OnboardingScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(32),
                     boxShadow: [
                       BoxShadow(
-                        color: (isDark ? AppTheme.mintGreen : AppTheme.forestGreen).withOpacity(0.3),
+                        color: (isDark ? AppTheme.mintGreen : AppTheme.forestGreen).withValues(alpha: 0.3),
                         blurRadius: 20,
                         spreadRadius: 5,
                       ),
@@ -74,7 +74,7 @@ class OnboardingScreen extends StatelessWidget {
                   'A real tech-enabled logistics company for a cleaner future. Paper and cardboard recycling, reimagined.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: isDark ? Colors.grey.shade400 : AppTheme.forestGreen.withOpacity(0.7),
+                    color: isDark ? Colors.grey.shade400 : AppTheme.forestGreen.withValues(alpha: 0.7),
                     fontSize: 16,
                     height: 1.5,
                   ),

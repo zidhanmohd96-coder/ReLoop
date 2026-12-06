@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     notification.message,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -168,15 +168,15 @@ class _HomeScreenState extends State<HomeScreen> {
         return Container(
           padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B).withOpacity(0.9) : Colors.white.withOpacity(0.9),
+            color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(40),
             border: Border.all(
-              color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.5),
+              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.5),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),

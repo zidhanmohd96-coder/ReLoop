@@ -1,0 +1,6 @@
+# Copy this file to android/key.properties (never commit android/key.properties)
+# Also add MAPS_API_KEY=YOUR_GOOGLE_MAPS_ANDROID_API_KEY to android/local.properties
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=upload-keystore.jks

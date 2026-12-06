@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:provider/provider.dart';
+import '../../providers/app_state.dart';
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});
@@ -29,7 +31,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   void _submitFeedback() {
-    if (_feedbackController.text.trim().isEmpty) {
+    final comment = _feedbackController.text.trim();
+    if (comment.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please write a short comment first.')),
       );
@@ -37,44 +40,46 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     }
 
     setState(() => _isSubmitting = true);
-
-    Future.delayed(const Duration(seconds: 2), () {
-      setState(() => _isSubmitting = false);
-      _feedbackController.clear();
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: Row(
-            children: const [
-              Icon(Icons.stars_rounded, color: Color(0xFF0D9488)),
-              SizedBox(width: 12),
-              Text('Thank You!'),
-            ],
-          ),
-          content: const Text(
-            'Your valuable feedback has been submitted successfully. We appreciate your contribution to making ReLoop even better.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.pop(context);
-              },
-              child: const Text(
-                'Close',
-                style: TextStyle(
-                  color: Color(0xFF0D9488),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+    Provider.of<AppState>(context, listen: false).submitFeedback(
+      rating: _selectedRating,
+      category: _selectedCategory,
+      comment: comment,
+    );
+    setState(() => _isSubmitting = false);
+    _feedbackController.clear();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.stars_rounded, color: Color(0xFF0D9488)),
+            SizedBox(width: 12),
+            Text('Thank You!'),
           ],
         ),
-      );
-    });
+        content: const Text(
+          'Your valuable feedback has been submitted successfully. We appreciate your contribution to making ReLoop even better.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: const Text(
+              'Close',
+              style: TextStyle(
+                color: Color(0xFF0D9488),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -83,7 +88,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Share Feedback',
@@ -96,7 +101,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -112,7 +117,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D9488).withOpacity(0.08),
+                  color: const Color(0xFF0D9488).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Column(
@@ -227,7 +232,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                         color: isSelected
                             ? Colors.transparent
                             : (isDark
-                                  ? Colors.white.withOpacity(0.05)
+                                  ? Colors.white.withValues(alpha: 0.05)
                                   : Colors.grey[300]!),
                       ),
                     ),
@@ -256,7 +261,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
                     color: isDark
-                        ? Colors.white.withOpacity(0.05)
+                        ? Colors.white.withValues(alpha: 0.05)
                         : Colors.grey[200]!,
                   ),
                 ),

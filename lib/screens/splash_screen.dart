@@ -64,7 +64,7 @@ class _SplashScreenState extends State<SplashScreen> {
                         decoration: BoxDecoration(
                           color:
                               (isDark ? AppTheme.mintGreen : AppTheme.leafGreen)
-                                  .withOpacity(0.05),
+                                  .withValues(alpha: 0.05),
                           shape: BoxShape.circle,
                         ),
                       )
@@ -83,7 +83,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               (isDark
                                       ? AppTheme.mintGreen
                                       : AppTheme.forestGreen)
-                                  .withOpacity(0.05),
+                                  .withValues(alpha: 0.05),
                           shape: BoxShape.circle,
                         ),
                       )

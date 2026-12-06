@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local mock data & secrets
+mock_db.json
+android/key.properties
+ios/Flutter/Secrets.xcconfig
+.env
+.env.*
+!.env.example

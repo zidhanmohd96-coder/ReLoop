@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:reloop/models/booking.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../theme.dart';
 import '../../../../providers/app_state.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -13,6 +14,7 @@ import '../../../../screens/booking_flow_screen.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../screens/profile/notification_history_screen.dart';
 import '../../../../screens/location/location_permission_screen.dart';
+import '../../../../screens/location/live_tracking_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -24,9 +26,25 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   bool _isLoadingHome = false;
   late final PageController _offersPageController;
-  int _currentOfferIndex = 0;
   Timer? _offersTimer;
-  bool _isServiceAvailable = true;
+
+  Future<void> _launchExternalUri(Uri url, String fallbackMessage) async {
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(fallbackMessage)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$fallbackMessage ($e)')),
+        );
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -76,7 +94,6 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenWidth = MediaQuery.of(context).size.width;
     final hPad = context.scalePadding(24.0);
 
     return RefreshIndicator(
@@ -489,13 +506,6 @@ class _HomeTabState extends State<HomeTab> {
           height: offerHeight,
           child: PageView.builder(
             controller: _offersPageController,
-            onPageChanged: (index) {
-              if (offersList.isNotEmpty) {
-                setState(() {
-                  _currentOfferIndex = index % offersList.length;
-                });
-              }
-            },
             itemBuilder: (context, i) {
               if (offersList.isEmpty) return const SizedBox.shrink();
               final index = i % offersList.length;
@@ -512,25 +522,34 @@ class _HomeTabState extends State<HomeTab> {
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Spacer(),
-                        Text(
-                          offer['title'] as String,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: context.scaleFont(24),
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              offer['title'] as String,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: context.scaleFont(22),
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              offer['desc'] as String,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: context.scaleFont(13),
+                              ),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          offer['desc'] as String,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: context.scaleFont(14),
-                          ),
-                        ),
-                        const Spacer(),
                         ElevatedButton(
                           onPressed: () {
                             showModalBottomSheet(
@@ -583,7 +602,7 @@ class _HomeTabState extends State<HomeTab> {
                                             shape: BoxShape.circle,
                                             border: Border.all(
                                               color: isDark
-                                                  ? Colors.white.withOpacity(
+                                                  ? Colors.white.withValues(alpha: 
                                                       0.1,
                                                     )
                                                   : Colors.grey.shade200,
@@ -719,7 +738,7 @@ class _HomeTabState extends State<HomeTab> {
                       right: 0,
                       child: Icon(
                         offer['icon'] as IconData,
-                        color: Colors.white.withOpacity(0.15),
+                        color: Colors.white.withValues(alpha: 0.15),
                         size: 160,
                       ),
                     ),
@@ -768,7 +787,7 @@ class _HomeTabState extends State<HomeTab> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: (isDark ? AppTheme.mintGreen : AppTheme.leafGreen)
-                        .withOpacity(0.1),
+                        .withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -872,8 +891,8 @@ class _HomeTabState extends State<HomeTab> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? AppTheme.mintGreen.withOpacity(0.15)
-                        : AppTheme.leafGreen.withOpacity(0.1),
+                        ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                        : AppTheme.leafGreen.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
@@ -915,7 +934,7 @@ class _HomeTabState extends State<HomeTab> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
+                    color: statusColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -966,6 +985,10 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _buildQuickStartSection(BuildContext context, bool isDark) {
+    final appState = Provider.of<AppState>(context);
+    final isServiceAvailable = appState.isLocationServiceable(
+      appState.currentLocationAddress,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -979,7 +1002,7 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ),
         const SizedBox(height: 16),
-        if (_isServiceAvailable)
+        if (isServiceAvailable)
           InkWell(
             onTap: () {
               Navigator.push(
@@ -1004,7 +1027,7 @@ class _HomeTabState extends State<HomeTab> {
                         borderRadius: BorderRadius.circular(40),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.forestGreen.withOpacity(0.3),
+                            color: AppTheme.forestGreen.withValues(alpha: 0.3),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
@@ -1013,34 +1036,41 @@ class _HomeTabState extends State<HomeTab> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Column(
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Book Pickup',
-                                    style: TextStyle(
-                                      fontSize: context.scaleFont(24),
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                          Flexible(
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Book Pickup',
+                                        style: TextStyle(
+                                          fontSize: context.scaleFont(22),
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(
-                                    LucideIcons.arrowRight,
-                                    color: AppTheme.leafGreen,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Schedule in seconds',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.8),
-                                  fontSize: context.scaleFont(12),
+                                    const SizedBox(width: 8),
+                                    const Icon(
+                                      LucideIcons.arrowRight,
+                                      color: AppTheme.leafGreen,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Schedule in seconds',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontSize: context.scaleFont(12),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -1169,8 +1199,8 @@ class _HomeTabState extends State<HomeTab> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: isDark
-                  ? AppTheme.mintGreen.withOpacity(0.15)
-                  : AppTheme.leafGreen.withOpacity(0.1),
+                  ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                  : AppTheme.leafGreen.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -1203,6 +1233,27 @@ class _HomeTabState extends State<HomeTab> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => _showServiceZonesModal(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppTheme.mintGreen.withValues(alpha: 0.12)
+                    : AppTheme.leafGreen.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'ZONES',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -1247,7 +1298,7 @@ class _HomeTabState extends State<HomeTab> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -1268,7 +1319,7 @@ class _HomeTabState extends State<HomeTab> {
                   Text(
                     'ECOPOINTS',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1,
@@ -1294,7 +1345,7 @@ class _HomeTabState extends State<HomeTab> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -1323,37 +1374,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _buildPricingSection(BuildContext context, bool isDark) {
     final appState = Provider.of<AppState>(context);
-    final prices = appState.scrapPrices;
-
-    final dynamicPricingItems = [
-      {
-        'name': 'Paper',
-        'price': '₹${(prices['Newspaper'] ?? 17.0).toStringAsFixed(0)}',
-        'icon': LucideIcons.bookOpen,
-        'details':
-            'Includes old newspapers, magazines, and notebooks. Please ensure they are dry and not contaminated with food waste.',
-      },
-      {
-        'name': 'Cardboard',
-        'price': '₹${(prices['Cardboard'] ?? 10.0).toStringAsFixed(0)}',
-        'icon': LucideIcons.package,
-        'details':
-            'Shipping boxes, packaging, and brown paper. Please flatten the boxes to save space.',
-      },
-      {
-        'name': 'Books',
-        'price': '₹${(prices['Books'] ?? 16.0).toStringAsFixed(0)}',
-        'icon': LucideIcons.library,
-        'details':
-            'Old textbooks, novels, and hardbounds. Heavily damaged or missing covers are also accepted.',
-      },
-      {
-        'name': 'Office Paper',
-        'price': '₹${(prices['Office Paper'] ?? 14.0).toStringAsFixed(0)}',
-        'icon': LucideIcons.fileText,
-        'details': 'Office documents, printing paper, and white paper files.',
-      },
-    ];
+    final catalog = appState.scrapCatalog;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1361,15 +1382,19 @@ class _HomeTabState extends State<HomeTab> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'PRICING (₹/KG)',
-              style: TextStyle(
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
-                fontSize: context.scaleFont(12),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
+            Flexible(
+              child: Text(
+                'PRICING (₹/KG)',
+                style: TextStyle(
+                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+                  fontSize: context.scaleFont(12),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               'DAILY RATES',
               style: TextStyle(
@@ -1383,21 +1408,21 @@ class _HomeTabState extends State<HomeTab> {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 130,
+          height: 144,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
-            itemCount: dynamicPricingItems.length,
+            itemCount: catalog.length,
             itemBuilder: (context, index) {
-              final item = dynamicPricingItems[index];
+              final item = catalog[index];
               return Padding(
                 padding: const EdgeInsets.only(right: 16.0),
                 child: _buildPricingCard(
                   context,
-                  item['name'] as String,
-                  item['price'] as String,
-                  item['icon'] as IconData,
-                  item['details'] as String,
+                  item.name,
+                  '₹${item.pricePerKg.toStringAsFixed(0)}',
+                  item.icon,
+                  item.description,
                 ),
               );
             },
@@ -1528,7 +1553,7 @@ class _HomeTabState extends State<HomeTab> {
                     decoration: BoxDecoration(
                       color:
                           (isDark ? AppTheme.mintGreen : AppTheme.forestGreen)
-                              .withOpacity(0.1),
+                              .withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -1572,20 +1597,21 @@ class _HomeTabState extends State<HomeTab> {
                 LucideIcons.info,
                 size: 14,
                 color: isDark
-                    ? Colors.white.withOpacity(0.2)
+                    ? Colors.white.withValues(alpha: 0.2)
                     : Colors.grey.shade300,
               ),
             ),
             Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     icon,
-                    size: 32,
+                    size: 30,
                     color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     name,
                     style: TextStyle(
@@ -1593,6 +1619,8 @@ class _HomeTabState extends State<HomeTab> {
                       fontSize: 12,
                       color: isDark ? Colors.white : AppTheme.forestGreen,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1600,7 +1628,7 @@ class _HomeTabState extends State<HomeTab> {
                     style: TextStyle(
                       color: isDark ? AppTheme.mintGreen : AppTheme.lightGreen,
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: 15,
                     ),
                   ),
                 ],
@@ -1679,7 +1707,7 @@ class _HomeTabState extends State<HomeTab> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.1)
+                          ? Colors.white.withValues(alpha: 0.1)
                           : Colors.grey.shade200,
                     ),
                   ),
@@ -1790,7 +1818,7 @@ class _HomeTabState extends State<HomeTab> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.1)
+                          ? Colors.white.withValues(alpha: 0.1)
                           : Colors.grey.shade200,
                     ),
                   ),
@@ -1945,7 +1973,7 @@ class _HomeTabState extends State<HomeTab> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.1)
+                          ? Colors.white.withValues(alpha: 0.1)
                           : Colors.grey.shade200,
                     ),
                   ),
@@ -2019,7 +2047,7 @@ class _HomeTabState extends State<HomeTab> {
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.1)
+                          ? Colors.white.withValues(alpha: 0.1)
                           : Colors.grey.shade200,
                     ),
                   ),
@@ -2106,8 +2134,8 @@ class _HomeTabState extends State<HomeTab> {
                     height: 60,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? AppTheme.mintGreen.withOpacity(0.15)
-                          : AppTheme.leafGreen.withOpacity(0.2),
+                          ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                          : AppTheme.leafGreen.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -2156,13 +2184,11 @@ class _HomeTabState extends State<HomeTab> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        // Open dialer or print action
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Calling राजेश (${booking.assignedPicker!.mobileNumber})...',
-                            ),
-                          ),
+                        final cleanPhone = booking.assignedPicker!.mobileNumber
+                            .replaceAll(RegExp(r'\s+'), '');
+                        _launchExternalUri(
+                          Uri.parse('tel:$cleanPhone'),
+                          'Could not open phone dialer.',
                         );
                       },
                       icon: const Icon(LucideIcons.phone, size: 18),
@@ -2185,12 +2211,15 @@ class _HomeTabState extends State<HomeTab> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Opening WhatsApp message to ${booking.assignedPicker!.mobileNumber}...',
-                            ),
+                        final cleanDigits = booking.assignedPicker!.mobileNumber
+                            .replaceAll(RegExp(r'\D'), '');
+                        final msg =
+                            'Hi ${booking.assignedPicker!.name}, regarding ReLoop pickup ${booking.bookingCode}.';
+                        _launchExternalUri(
+                          Uri.parse(
+                            'https://wa.me/$cleanDigits?text=${Uri.encodeComponent(msg)}',
                           ),
+                          'WhatsApp is not available on this device.',
                         );
                       },
                       icon: Icon(
@@ -2210,8 +2239,8 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark
-                            ? AppTheme.mintGreen.withOpacity(0.15)
-                            : AppTheme.lightGreen.withOpacity(0.1),
+                            ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                            : AppTheme.lightGreen.withValues(alpha: 0.1),
                         foregroundColor: isDark
                             ? AppTheme.mintGreen
                             : AppTheme.forestGreen,
@@ -2225,7 +2254,38 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ],
               ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.1, end: 0),
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LiveTrackingScreen(bookingId: booking.id),
+                    ),
+                  );
+                },
+                icon: const Icon(LucideIcons.navigation, size: 18),
+                label: const Text(
+                  'Track Live Status',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor:
+                      isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                  side: BorderSide(
+                    color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ).animate().fadeIn(delay: 350.ms),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: TextButton(
@@ -2252,6 +2312,7 @@ class _HomeTabState extends State<HomeTab> {
 
   void _showCancelPickup(BuildContext context, Booking booking) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reasonController = TextEditingController();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2291,6 +2352,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
             const SizedBox(height: 24),
             TextField(
+              controller: reasonController,
               style: TextStyle(color: isDark ? Colors.white : Colors.black),
               decoration: InputDecoration(
                 hintText: 'Reason for cancellation',
@@ -2333,7 +2395,10 @@ class _HomeTabState extends State<HomeTab> {
                         context,
                         listen: false,
                       );
-                      appState.cancelBooking(booking.id);
+                      appState.cancelBooking(
+                        booking.id,
+                        reason: reasonController.text.trim(),
+                      );
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -2394,7 +2459,7 @@ class _HomeTabState extends State<HomeTab> {
                     color: index < rating
                         ? Colors.amber
                         : (isDark
-                              ? Colors.white.withOpacity(0.1)
+                              ? Colors.white.withValues(alpha: 0.1)
                               : Colors.grey.shade300),
                   ),
                 ),
@@ -2424,16 +2489,16 @@ class _HomeTabState extends State<HomeTab> {
       decoration: BoxDecoration(
         color: isActive
             ? (isDark
-                  ? AppTheme.mintGreen.withOpacity(0.2)
-                  : AppTheme.leafGreen.withOpacity(0.15))
-            : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100),
+                  ? AppTheme.mintGreen.withValues(alpha: 0.2)
+                  : AppTheme.leafGreen.withValues(alpha: 0.15))
+            : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade100),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isActive
               ? (isDark
-                    ? AppTheme.mintGreen.withOpacity(0.4)
-                    : AppTheme.leafGreen.withOpacity(0.4))
-              : (isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300),
+                    ? AppTheme.mintGreen.withValues(alpha: 0.4)
+                    : AppTheme.leafGreen.withValues(alpha: 0.4))
+              : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade300),
         ),
       ),
       child: Text(
@@ -2451,6 +2516,11 @@ class _HomeTabState extends State<HomeTab> {
 
   void _showServiceZonesModal(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final appState = Provider.of<AppState>(context, listen: false);
+    final zones = appState.coverageZones;
+    final isCurrentServiceable = appState.isLocationServiceable(
+      appState.currentLocationAddress,
+    );
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -2544,7 +2614,7 @@ class _HomeTabState extends State<HomeTab> {
                           size: Size(w, h),
                           painter: KeralaOutlinePainter(isDark: isDark),
                         ),
-                        ...AppConstants.coverageZones.map((z) {
+                        ...zones.map((z) {
                           final isActive = z['active'] as bool;
                           final name = z['name'] as String;
                           final px = (z['x'] as double) * w;
@@ -2578,9 +2648,9 @@ class _HomeTabState extends State<HomeTab> {
             const SizedBox(height: 16),
             Expanded(
               child: ListView.builder(
-                itemCount: AppConstants.coverageZones.length,
+                itemCount: zones.length,
                 itemBuilder: (context, index) {
-                  final z = AppConstants.coverageZones[index];
+                  final z = zones[index];
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6.0),
                     child: _buildZoneListItem(
@@ -2593,6 +2663,28 @@ class _HomeTabState extends State<HomeTab> {
                 },
               ),
             ),
+            if (!isCurrentServiceable) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    appState.joinWaitlist(
+                      city: appState.currentLocationAddress,
+                      pincode: 'N/A',
+                    );
+                    Navigator.pop(ctx);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                    foregroundColor:
+                        isDark ? const Color(0xFF0F172A) : Colors.white,
+                  ),
+                  child: const Text('Notify Me When Available'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -2611,7 +2703,7 @@ class _HomeTabState extends State<HomeTab> {
             boxShadow: isActive
                 ? [
                     BoxShadow(
-                      color: AppTheme.mintGreen.withOpacity(0.5),
+                      color: AppTheme.mintGreen.withValues(alpha: 0.5),
                       blurRadius: 16,
                       spreadRadius: 2,
                     ),
@@ -2625,8 +2717,8 @@ class _HomeTabState extends State<HomeTab> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: isActive
-                ? AppTheme.forestGreen.withOpacity(0.8)
-                : Colors.grey.shade600.withOpacity(0.7),
+                ? AppTheme.forestGreen.withValues(alpha: 0.8)
+                : Colors.grey.shade600.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -2653,15 +2745,15 @@ class _HomeTabState extends State<HomeTab> {
       decoration: BoxDecoration(
         color: isActive
             ? (isDark
-                  ? AppTheme.mintGreen.withOpacity(0.12)
-                  : AppTheme.leafGreen.withOpacity(0.08))
-            : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade50),
+                  ? AppTheme.mintGreen.withValues(alpha: 0.12)
+                  : AppTheme.leafGreen.withValues(alpha: 0.08))
+            : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.shade50),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isActive
               ? (isDark
-                    ? AppTheme.mintGreen.withOpacity(0.3)
-                    : AppTheme.leafGreen.withOpacity(0.1))
+                    ? AppTheme.mintGreen.withValues(alpha: 0.3)
+                    : AppTheme.leafGreen.withValues(alpha: 0.1))
               : Colors.transparent,
         ),
       ),

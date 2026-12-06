@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/config/business_config.dart';
 
 class LegalAndTermsScreen extends StatefulWidget {
   const LegalAndTermsScreen({super.key});
@@ -15,17 +17,17 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
     {
       'title': '1. Terms of Service',
       'content':
-          'By accessing or using the ReLoop application, you agree to comply with and be bound by these Terms of Service. ReLoop provides a digital platform connecting users with local recycling pickup networks. You agree to prepare and sort your materials (plastics, paper, metal, e-waste) into designated bags and clear contaminants (food residue, hazardous chemicals) before the scheduled pickup time. ReLoop reserves the right to reject items that do not meet guidelines.',
+          'By accessing or using the ReLoop application, you agree to comply with and be bound by these Terms of Service. ReLoop provides a digital platform connecting users with local recycling pickup networks. You agree to prepare and sort your paper, cardboard, and books into dry bags or bundles and clear contaminants (food residue, hazardous chemicals) before the scheduled pickup time. ReLoop reserves the right to reject items that do not meet guidelines.',
     },
     {
       'title': '2. Privacy Policy',
       'content':
-          'Your privacy is of utmost importance to us. We collect personal data including your full name, phone number, address, and precise GPS coordinates solely to facilitate pickup logistics. ReLoop does not sell, trade, or share your personal information with external advertising agencies. We secure your transaction and identity details using industry-standard SSL encryption and protected local database clusters.',
+          'Your privacy is of utmost importance to us. We collect personal data including your full name, phone number, address, and precise GPS coordinates solely to facilitate pickup logistics. ReLoop does not sell, trade, or share your personal information with external advertising agencies. We secure your transaction and identity details using industry-standard SSL encryption and protected cloud storage.',
     },
     {
       'title': '3. Zero Waste & Carbon Offset Commitment',
       'content':
-          'ReLoop is dedicated to a cleaner planet. We pledge that 100% of all accepted recyclable scraps (plastics, aluminum, copper, paper, cardboard) are forwarded to licensed and certified sustainable recycling partners. None of the collected items are redirected to landfills or unsanctioned incinerators. Every pickup contributes to carbon credit metrics updated live in your profile.',
+          'ReLoop is dedicated to a cleaner planet. We pledge that 100% of all accepted recyclable scraps (newspaper, cardboard, office paper, books) are forwarded to licensed and certified sustainable recycling partners. None of the collected items are redirected to landfills or unsanctioned incinerators. Every pickup contributes to carbon credit metrics updated live in your profile.',
     },
     {
       'title': '4. Pricing & Payout Calculations',
@@ -61,7 +63,7 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Legal & Terms',
@@ -74,7 +76,7 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -82,9 +84,13 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
           IconButton(
             icon: Icon(
               Icons.share_rounded,
-              color: theme.colorScheme.onBackground,
+              color: theme.colorScheme.onSurface,
             ),
-            onPressed: () {
+            onPressed: () async {
+              await Clipboard.setData(
+                const ClipboardData(text: BusinessConfig.termsUrl),
+              );
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: const Text('Terms link copied to clipboard!'),
@@ -116,7 +122,7 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0D9488).withOpacity(0.1),
+                        color: const Color(0xFF0D9488).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Text(
@@ -129,7 +135,7 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
                       ),
                     ),
                     Text(
-                      'v2.4.0',
+                      'v1.0.0',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: Colors.grey[500],
                         fontWeight: FontWeight.bold,
@@ -144,14 +150,14 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withOpacity(0.05)
+                          ? Colors.white.withValues(alpha: 0.05)
                           : Colors.grey[200]!,
                     ),
                     boxShadow: isDark
                         ? []
                         : [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -229,14 +235,14 @@ class _LegalAndTermsScreenState extends State<LegalAndTermsScreen> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isDark
-                                ? Colors.white.withOpacity(0.05)
+                                ? Colors.white.withValues(alpha: 0.05)
                                 : Colors.grey[200]!,
                           ),
                           boxShadow: isDark
                               ? []
                               : [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.02),
+                                    color: Colors.black.withValues(alpha: 0.02),
                                     blurRadius: 10,
                                     offset: const Offset(0, 4),
                                   ),

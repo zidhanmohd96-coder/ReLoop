@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../providers/app_state.dart';
 import 'location/location_permission_screen.dart';
-import 'phone_entry_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -302,7 +301,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   (isDark
                                           ? AppTheme.mintGreen
                                           : AppTheme.forestGreen)
-                                      .withOpacity(0.4),
+                                      .withValues(alpha: 0.4),
                             ),
                             child: _isLoading
                                 ? const SizedBox(
@@ -468,7 +467,7 @@ class _AuthScreenState extends State<AuthScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: (isDark ? AppTheme.mintGreen : AppTheme.leafGreen)
-                .withOpacity(0.1),
+                .withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(

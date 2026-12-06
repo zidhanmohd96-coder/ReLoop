@@ -17,28 +17,14 @@ class RewardsTab extends StatelessWidget {
 
     return Consumer<AppState>(
       builder: (context, appState, _) {
-        final completedBookings = appState.bookings.where((b) => b.status == BookingStatus.completed).toList();
+        final completedBookings = appState.completedBookings;
+        final double totalWeight = appState.totalRecycledKg;
+        final int completedCount = completedBookings.length;
 
-        // Calculate dynamic eco impact metrics
-        double totalWeight = 0;
-        int completedCount = completedBookings.length;
-        for (var b in completedBookings) {
-          totalWeight += b.actualWeightNewspaper +
-              b.actualWeightCardboard +
-              b.actualWeightBooks +
-              b.actualWeightOfficePaper;
-        }
-
-        // Conversion factors
-        final double waterSaved = totalWeight * 26.0;
-        final double energySaved = totalWeight * 4.0;
-        final double co2Reduced = totalWeight * 1.5;
-
-        // Dynamic points calculation
-        int pointsBalance = 150; // Starting base points (e.g. signup welcome bonus)
-        for (var b in completedBookings) {
-          pointsBalance += b.pointsEarned;
-        }
+        final double waterSaved = appState.waterSavedLiters;
+        final double energySaved = appState.energySavedKwh;
+        final double co2Reduced = appState.co2ReducedKg;
+        final int pointsBalance = appState.ecoPoints;
 
         // Determine current badge tier based on total weight recycled
         String currentBadge = 'Eco Starter';
@@ -88,9 +74,9 @@ class RewardsTab extends StatelessWidget {
               child: Builder(
                 builder: (context) {
                   final months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-                  final now = DateTime.now();
+                  final since = appState.userProfile.memberSince;
                   return Text(
-                    'ReLooping since ${months[now.month - 1]} ${now.year}',
+                    'ReLooping since ${months[since.month - 1]} ${since.year}',
                     style: const TextStyle(
                       color: AppTheme.mintGreen,
                       fontWeight: FontWeight.w600,

@@ -49,6 +49,21 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ReLoop uses your location to verify pickup serviceability and help you pin your scrap pickup address.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ReLoop uses the camera so you can capture photos of recyclable materials for accurate pickup estimation.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ReLoop accesses your photo library so you can attach photos of recyclable materials or update your profile picture.</string>
+	<key>GMSApiKey</key>
+	<string>$(MAPS_API_KEY)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>https</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

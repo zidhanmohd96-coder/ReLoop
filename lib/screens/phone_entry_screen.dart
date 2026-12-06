@@ -199,7 +199,7 @@ class _PhoneEntryScreenState extends State<PhoneEntryScreen> {
                         borderRadius: BorderRadius.circular(24),
                       ),
                       elevation: 8,
-                      shadowColor: (isDark ? AppTheme.mintGreen : AppTheme.forestGreen).withOpacity(0.4),
+                      shadowColor: (isDark ? AppTheme.mintGreen : AppTheme.forestGreen).withValues(alpha: 0.4),
                     ),
                     child: _isLoading
                         ? SizedBox(

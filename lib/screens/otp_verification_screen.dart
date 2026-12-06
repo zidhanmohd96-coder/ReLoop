@@ -303,7 +303,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               (isDark
                                       ? AppTheme.mintGreen
                                       : AppTheme.forestGreen)
-                                  .withOpacity(0.4),
+                                  .withValues(alpha: 0.4),
                         ),
                         child: _isLoading
                             ? SizedBox(

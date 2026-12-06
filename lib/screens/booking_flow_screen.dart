@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../core/config/business_config.dart';
+import '../models/address.dart';
 import '../models/booking.dart';
 import '../providers/app_state.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -22,19 +24,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   String? _selectedQuantity;
 
   DateTime? _selectedDate;
+  String? _selectedTimeSlot;
+  String? _selectedAddressId;
   DateTime _calendarMonth = DateTime.now();
 
-  final _contactNameController = TextEditingController(text: 'zimu');
-  final _contactNumberController = TextEditingController();
+  late final TextEditingController _contactNameController;
+  late final TextEditingController _contactNumberController;
   final _instructionsController = TextEditingController();
-
-  // Pricing per kg for each scrap type
-  static const Map<String, double> _scrapPrices = {
-    'Newspaper': 17,
-    'Cardboard': 10,
-    'Office Paper': 14,
-    'Books': 16,
-  };
 
   // Estimated weight ranges per quantity
   static const Map<String, List<double>> _quantityRanges = {
@@ -43,24 +39,46 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     'Large (20kg+)': [20, 50],
   };
 
-  final List<Map<String, dynamic>> _scrapTypes = [
-    {'title': 'Newspaper', 'icon': LucideIcons.bookOpen},
-    {'title': 'Cardboard', 'icon': LucideIcons.package},
-    {'title': 'Office Paper', 'icon': LucideIcons.fileText},
-    {'title': 'Books', 'icon': LucideIcons.library},
-  ];
-
   final List<String> _quantities = [
     'Small (<5kg)',
     'Medium (5-20kg)',
     'Large (20kg+)',
   ];
 
-  // Service availability by day-of-week (0=Mon..6=Sun). Sunday unavailable.
+  @override
+  void initState() {
+    super.initState();
+    final appState = Provider.of<AppState>(context, listen: false);
+    final defaultAddr = appState.addresses.isNotEmpty
+        ? appState.addresses.firstWhere(
+            (a) => a.isDefault,
+            orElse: () => appState.addresses.first,
+          )
+        : null;
+    _selectedAddressId = defaultAddr?.id;
+
+    final profile = appState.userProfile;
+    final initialName = profile.fullName != 'Guest User'
+        ? profile.fullName
+        : (defaultAddr?.fullName ?? '');
+    final initialPhone = profile.phone.isNotEmpty
+        ? profile.phone
+        : (defaultAddr?.mobileNumber ?? '');
+
+    _contactNameController = TextEditingController(text: initialName);
+    _contactNumberController = TextEditingController(text: initialPhone);
+  }
+
+  // Service availability by day-of-week. Sunday unavailable.
   bool _isDateAvailable(DateTime d) {
-    if (d.isBefore(DateTime.now().subtract(const Duration(days: 1))))
+    final today = DateTime.now();
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    if (d.isBefore(startOfToday)) {
       return false;
-    if (d.weekday == DateTime.sunday) return false;
+    }
+    if (d.weekday == DateTime.sunday) {
+      return false;
+    }
     return true;
   }
 
@@ -72,34 +90,58 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     super.dispose();
   }
 
-  void _submitBooking() {
-    final appState = Provider.of<AppState>(context, listen: false);
-    final defaultAddress = appState.addresses.firstWhere(
+  Address? _resolveSelectedAddress(AppState appState) {
+    if (appState.addresses.isEmpty) {
+      return null;
+    }
+    if (_selectedAddressId != null) {
+      for (final addr in appState.addresses) {
+        if (addr.id == _selectedAddressId) {
+          return addr;
+        }
+      }
+    }
+    return appState.addresses.firstWhere(
       (a) => a.isDefault,
       orElse: () => appState.addresses.first,
     );
+  }
+
+  void _submitBooking() {
+    final appState = Provider.of<AppState>(context, listen: false);
+    final selectedAddress = _resolveSelectedAddress(appState);
+    if (selectedAddress == null ||
+        _selectedDate == null ||
+        _selectedTimeSlot == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please complete schedule and address details first.'),
+        ),
+      );
+      return;
+    }
 
     final booking = Booking(
       userId: appState.currentUserId,
       scrapType: _selectedScrapTypes.isEmpty
-          ? 'Mixed'
+          ? 'Newspaper'
           : _selectedScrapTypes.join(', '),
-      quantityEstimate: _selectedQuantity ?? 'Small',
-      pickupDate: DateTime.now().add(const Duration(days: 1)),
-      pickupTimeSlot: '10:00 AM - 01:00 PM',
-      address: defaultAddress,
-      contactName: _contactNameController.text,
-      contactNumber: _contactNumberController.text.isEmpty
-          ? '9876543210'
-          : _contactNumberController.text,
-      instructions: _instructionsController.text,
+      quantityEstimate: _selectedQuantity ?? 'Small (<5kg)',
+      pickupDate: _selectedDate!,
+      pickupTimeSlot: _selectedTimeSlot!,
+      address: selectedAddress,
+      contactName: _contactNameController.text.trim(),
+      contactNumber: _contactNumberController.text.trim(),
+      instructions: _instructionsController.text.trim(),
     );
 
-    appState.addBooking(booking);
+    final createdBooking = appState.addBooking(booking);
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const BookingConfirmedScreen()),
+      MaterialPageRoute(
+        builder: (context) => BookingConfirmedScreen(booking: createdBooking),
+      ),
     );
   }
 
@@ -116,11 +158,49 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       ).showSnackBar(const SnackBar(content: Text('Please select a quantity')));
       return;
     }
-    if (_currentStep == 2 && _selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a pickup date')),
-      );
-      return;
+    if (_currentStep == 2) {
+      if (_selectedDate == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a pickup date')),
+        );
+        return;
+      }
+      if (_selectedTimeSlot == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a pickup time slot')),
+        );
+        return;
+      }
+    }
+    if (_currentStep == 3) {
+      final appState = Provider.of<AppState>(context, listen: false);
+      final selectedAddress = _resolveSelectedAddress(appState);
+      if (selectedAddress == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please add and select a pickup address')),
+        );
+        return;
+      }
+    }
+    if (_currentStep == 4) {
+      final name = _contactNameController.text.trim();
+      final cleanPhone = _contactNumberController.text
+          .trim()
+          .replaceAll(RegExp(r'\D'), '');
+      if (name.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a contact name')),
+        );
+        return;
+      }
+      if (cleanPhone.length != 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid 10-digit mobile number'),
+          ),
+        );
+        return;
+      }
     }
 
     if (_currentStep < _totalSteps - 1) {
@@ -290,7 +370,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         boxShadow: [
           if (!isDark)
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -355,6 +435,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
   Widget _buildScrapTypeStep() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final catalog = context.watch<AppState>().scrapCatalog;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -374,19 +455,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             crossAxisCount: 2,
             crossAxisSpacing: 16,
             mainAxisSpacing: 16,
-            childAspectRatio: 1.1,
+            childAspectRatio: 1.05,
           ),
-          itemCount: _scrapTypes.length,
+          itemCount: catalog.length,
           itemBuilder: (context, index) {
-            final type = _scrapTypes[index];
-            final isSelected = _selectedScrapTypes.contains(type['title']);
+            final item = catalog[index];
+            final isSelected = _selectedScrapTypes.contains(item.name);
             return GestureDetector(
                   onTap: () {
                     setState(() {
                       if (isSelected) {
-                        _selectedScrapTypes.remove(type['title']);
+                        _selectedScrapTypes.remove(item.name);
                       } else {
-                        _selectedScrapTypes.add(type['title']);
+                        _selectedScrapTypes.add(item.name);
                       }
                     });
                   },
@@ -412,7 +493,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       boxShadow: [
                         if (!isSelected && !isDark)
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.02),
+                            color: Colors.black.withValues(alpha: 0.02),
                             blurRadius: 10,
                             offset: const Offset(0, 5),
                           ),
@@ -422,8 +503,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          type['icon'],
-                          size: 40,
+                          item.icon,
+                          size: 38,
                           color: isSelected
                               ? (isDark
                                     ? AppTheme.mintGreen
@@ -432,9 +513,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                                     ? Colors.grey.shade400
                                     : AppTheme.forestGreen),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                         Text(
-                          type['title'],
+                          item.name,
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: isSelected
@@ -445,6 +526,17 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                                       ? Colors.grey.shade400
                                       : AppTheme.forestGreen),
                             fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '₹${item.pricePerKg.toStringAsFixed(0)}/kg',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? AppTheme.mintGreen
+                                : AppTheme.lightGreen,
                           ),
                         ),
                       ],
@@ -485,8 +577,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? (isDark
-                            ? AppTheme.leafGreen.withOpacity(0.2)
-                            : AppTheme.leafGreen.withOpacity(0.1))
+                            ? AppTheme.leafGreen.withValues(alpha: 0.2)
+                            : AppTheme.leafGreen.withValues(alpha: 0.1))
                       : (isDark ? const Color(0xFF1E293B) : Colors.white),
                   border: Border.all(
                     color: isSelected ? AppTheme.mintGreen : Colors.transparent,
@@ -500,7 +592,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withOpacity(0.08)
+                            ? Colors.white.withValues(alpha: 0.08)
                             : Colors.grey.shade100,
                         shape: BoxShape.circle,
                       ),
@@ -552,13 +644,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   }
 
   Widget _buildEstimatedEarnings(bool isDark) {
+    final scrapPrices = context.read<AppState>().scrapPrices;
     final range = _quantityRanges[_selectedQuantity]!;
-    final avgKg = (range[0] + range[1]) / 2;
-    final perTypeKg = avgKg / _selectedScrapTypes.length;
 
     double totalMin = 0, totalMax = 0;
     for (final t in _selectedScrapTypes) {
-      final price = _scrapPrices[t] ?? 12;
+      final price = scrapPrices[t] ?? 14.0;
       totalMin += range[0] / _selectedScrapTypes.length * price;
       totalMax += range[1] / _selectedScrapTypes.length * price;
     }
@@ -574,7 +665,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppTheme.mintGreen.withOpacity(0.3)),
+        border: Border.all(color: AppTheme.mintGreen.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,7 +691,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           ),
           const SizedBox(height: 16),
           ..._selectedScrapTypes.map((t) {
-            final price = _scrapPrices[t] ?? 12;
+            final price = scrapPrices[t] ?? 14.0;
             final minE = (range[0] / _selectedScrapTypes.length * price)
                 .round();
             final maxE = (range[1] / _selectedScrapTypes.length * price)
@@ -632,20 +723,27 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Total Range',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: isDark ? Colors.white : AppTheme.forestGreen,
+              Flexible(
+                child: Text(
+                  'Total Range',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: isDark ? Colors.white : AppTheme.forestGreen,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
-                '₹${totalMin.round()} – ₹${totalMax.round()}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: AppTheme.accentAmber,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '₹${totalMin.round()} – ₹${totalMax.round()}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: AppTheme.accentAmber,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -710,7 +808,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.3 : 0.06),
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -829,8 +927,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                                   ? AppTheme.leafGreen
                                   : isToday
                                   ? (isDark
-                                        ? AppTheme.mintGreen.withOpacity(0.15)
-                                        : AppTheme.mintGreen.withOpacity(0.12))
+                                        ? AppTheme.mintGreen.withValues(alpha: 0.15)
+                                        : AppTheme.mintGreen.withValues(alpha: 0.12))
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                               border: isToday && !isSelected
@@ -869,73 +967,134 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
               }),
               const SizedBox(height: 12),
               // Legend
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 14,
+                runSpacing: 6,
                 children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: AppTheme.leafGreen,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppTheme.leafGreen,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Selected',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Selected',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : Colors.grey.shade600,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          border:
+                              Border.all(color: AppTheme.mintGreen, width: 1.5),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Today',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppTheme.mintGreen, width: 1.5),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Today',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.grey.shade700
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Unavailable',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : Colors.grey.shade600,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.grey.shade700
+                              : Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Unavailable',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
         ),
-        if (_selectedDate != null) ...[
+        const SizedBox(height: 24),
+        Text(
+          'SELECT TIME SLOT',
+          style: TextStyle(
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: BusinessConfig.pickupTimeSlots.map((slot) {
+            final isSlotSelected = _selectedTimeSlot == slot;
+            return ChoiceChip(
+              label: Text(
+                slot,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                  color: isSlotSelected
+                      ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                      : (isDark ? Colors.grey.shade300 : AppTheme.forestGreen),
+                ),
+              ),
+              selected: isSlotSelected,
+              selectedColor: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+              backgroundColor:
+                  isDark ? const Color(0xFF1E293B) : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: isSlotSelected
+                      ? Colors.transparent
+                      : (isDark
+                            ? const Color(0xFF334155)
+                            : Colors.grey.shade300),
+                ),
+              ),
+              onSelected: (_) => setState(() => _selectedTimeSlot = slot),
+            );
+          }).toList(),
+        ),
+        if (_selectedDate != null && _selectedTimeSlot != null) ...[
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(16),
@@ -953,43 +1112,49 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   size: 22,
                 ),
                 const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Pickup Date',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Pickup Schedule',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
+                      Text(
+                        '${_selectedDate!.day} ${months[_selectedDate!.month - 1]} ${_selectedDate!.year}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                    Text(
-                      '${_selectedDate!.day} ${months[_selectedDate!.month - 1]} ${_selectedDate!.year}',
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _selectedTimeSlot!,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        fontSize: 11,
                       ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    '10AM - 1PM',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -1005,12 +1170,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Consumer<AppState>(
       builder: (context, state, child) {
-        final address = state.addresses.isNotEmpty
-            ? state.addresses.firstWhere(
-                (a) => a.isDefault,
-                orElse: () => state.addresses.first,
-              )
-            : null;
+        final selectedAddress = _resolveSelectedAddress(state);
+        final isServiceable = selectedAddress == null
+            ? true
+            : state.isLocationServiceable(
+                '${selectedAddress.area}, ${selectedAddress.city}',
+                pincode: selectedAddress.pincode,
+              );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1023,72 +1189,193 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                 color: isDark ? Colors.white : AppTheme.forestGreen,
               ),
             ),
-            const SizedBox(height: 48),
-            if (address != null)
+            const SizedBox(height: 32),
+            if (state.addresses.isEmpty)
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : AppTheme.leafGreen.withOpacity(0.1),
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
-                    width: 2,
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : Colors.grey.shade200,
                   ),
-                  borderRadius: BorderRadius.circular(32),
                 ),
-                child: Row(
+                child: Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF0F172A)
-                            : Colors.grey.shade200,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        LucideIcons.mapPin,
-                        color: isDark
-                            ? AppTheme.mintGreen
-                            : AppTheme.forestGreen,
-                        size: 20,
+                    Icon(
+                      LucideIcons.mapPin,
+                      size: 36,
+                      color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No saved address yet',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: isDark ? Colors.white : AppTheme.forestGreen,
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Add your pickup address below to continue.',
+                      style: TextStyle(
+                        color: isDark
+                            ? Colors.grey.shade400
+                            : Colors.grey.shade600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...state.addresses.map((address) {
+                final isSelected = selectedAddress?.id == address.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedAddressId = address.id),
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? (isDark
+                                  ? const Color(0xFF1E293B)
+                                  : AppTheme.leafGreen.withValues(alpha: 0.1))
+                            : (isDark
+                                  ? const Color(0xFF0F172A)
+                                  : Colors.white),
+                        border: Border.all(
+                          color: isSelected
+                              ? (isDark
+                                    ? AppTheme.mintGreen
+                                    : AppTheme.forestGreen)
+                              : (isDark
+                                    ? const Color(0xFF334155)
+                                    : Colors.grey.shade200),
+                          width: isSelected ? 2 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            'Home',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
                               color: isDark
-                                  ? Colors.white
+                                  ? const Color(0xFF0F172A)
+                                  : Colors.grey.shade100,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              LucideIcons.mapPin,
+                              color: isDark
+                                  ? AppTheme.mintGreen
                                   : AppTheme.forestGreen,
-                              fontSize: 16,
+                              size: 20,
                             ),
                           ),
-                          Text(
-                            '${address.houseName}, ${address.area}',
-                            style: TextStyle(
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  address.label,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppTheme.forestGreen,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  address.addressLine,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isSelected)
+                            Icon(
+                              LucideIcons.check,
                               color: isDark
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade600,
-                              fontSize: 12,
+                                  ? AppTheme.mintGreen
+                                  : AppTheme.forestGreen,
                             ),
-                          ),
                         ],
                       ),
                     ),
-                    Icon(
-                      LucideIcons.check,
-                      color: isDark ? AppTheme.mintGreen : AppTheme.forestGreen,
+                  ),
+                );
+              }),
+            if (selectedAddress != null && !isServiceable) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          LucideIcons.alertTriangle,
+                          size: 18,
+                          color: Colors.orange.shade600,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Outside active Kochi/Thrissur zones',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? Colors.orange.shade200
+                                  : Colors.orange.shade900,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () {
+                        state.joinWaitlist(
+                          city: selectedAddress.city,
+                          pincode: selectedAddress.pincode,
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Added ${selectedAddress.city} (${selectedAddress.pincode}) to waitlist!',
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Join Expansion Waitlist'),
                     ),
                   ],
                 ),
               ),
+            ],
             const SizedBox(height: 16),
             InkWell(
               onTap: () {
@@ -1122,14 +1409,17 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       size: 20,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'Add New Address',
-                      style: TextStyle(
-                        color: isDark
-                            ? Colors.grey.shade300
-                            : Colors.grey.shade500,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        'Manage / Add Address',
+                        style: TextStyle(
+                          color: isDark
+                              ? Colors.grey.shade300
+                              : Colors.grey.shade500,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

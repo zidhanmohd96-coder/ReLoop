@@ -31,7 +31,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Saved Addresses',
@@ -44,7 +44,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -386,12 +386,12 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isDark
-                    ? Colors.white.withOpacity(0.02)
+                    ? Colors.white.withValues(alpha: 0.02)
                     : Colors.grey[50]!,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isDark
-                      ? Colors.white.withOpacity(0.02)
+                      ? Colors.white.withValues(alpha: 0.02)
                       : Colors.grey[200]!,
                 ),
               ),
@@ -486,7 +486,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
                       ),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(
-                          color: const Color(0xFF0D9488).withOpacity(0.3),
+                          color: const Color(0xFF0D9488).withValues(alpha: 0.3),
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -519,7 +519,7 @@ class _AddressManagementScreenState extends State<AddressManagementScreen> {
     bool isLoadingLocation = false;
     double? currentLat = editing?.latitude;
     double? currentLng = editing?.longitude;
-    String? currentDisplayAddress = (editing != null && editing.latitude != 0 && editing.latitude != null)
+    String? currentDisplayAddress = (editing != null && editing.latitude != 0)
         ? '${editing.area}, ${editing.city}'
         : null;
 

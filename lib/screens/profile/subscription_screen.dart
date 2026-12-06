@@ -14,8 +14,8 @@ class SubscriptionScreen extends StatelessWidget {
     final appState = Provider.of<AppState>(context);
 
     // Dynamic color values based on state to follow newer Flutter specifications (.withValues is custom but since they use .withOpacity in Theme, let's check Theme.dart first or use Color)
-    // Wait, the guidelines say: "Constraint: Must use .withValues() instead of .withOpacity() for color transparency (to satisfy newer Flutter analyzer requirements)."
-    // Yes! Let's make sure we use .withValues(alpha: 0.x) instead of .withOpacity(0.x).
+    // Wait, the guidelines say: "Constraint: Must use .withValues() instead of .withValues(alpha: ) for color transparency (to satisfy newer Flutter analyzer requirements)."
+    // Yes! Let's make sure we use .withValues(alpha: 0.x) instead of .withValues(alpha: 0.x).
 
     final plans = [
       {
@@ -64,7 +64,7 @@ class SubscriptionScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'ReLoop Premium Plans',
@@ -77,7 +77,7 @@ class SubscriptionScreen extends StatelessWidget {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),

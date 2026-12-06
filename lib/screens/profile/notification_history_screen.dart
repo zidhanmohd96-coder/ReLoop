@@ -13,7 +13,7 @@ class NotificationHistoryScreen extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(
           'Notifications',
@@ -26,15 +26,16 @@ class NotificationHistoryScreen extends StatelessWidget {
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: theme.colorScheme.onBackground,
+            color: theme.colorScheme.onSurface,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           Consumer<AppState>(
             builder: (context, appState, _) {
-              if (appState.unreadNotificationsCount == 0)
+              if (appState.unreadNotificationsCount == 0) {
                 return const SizedBox.shrink();
+              }
               return TextButton(
                 onPressed: () {
                   appState.markAllNotificationsAsRead();
@@ -167,17 +168,17 @@ class NotificationHistoryScreen extends StatelessWidget {
           border: Border.all(
             color: isDark
                 ? (notification.isRead
-                      ? Colors.white.withOpacity(0.05)
-                      : const Color(0xFF0D9488).withOpacity(0.3))
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : const Color(0xFF0D9488).withValues(alpha: 0.3))
                 : (notification.isRead
                       ? Colors.grey[200]!
-                      : const Color(0xFF0D9488).withOpacity(0.2)),
+                      : const Color(0xFF0D9488).withValues(alpha: 0.2)),
           ),
           boxShadow: isDark
               ? []
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -189,7 +190,7 @@ class NotificationHistoryScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: badgeColor.withOpacity(0.1),
+                color: badgeColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: badgeColor, size: 20),

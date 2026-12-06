@@ -44,27 +44,37 @@ class UserLocation {
 }
 
 class LocationService {
+  static Future<UserLocation?> _fetchIpLocation() async {
+    try {
+      final url = Uri.parse('https://ipapi.co/json/');
+      final response = await http.get(url).timeout(const Duration(seconds: 4));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body) as Map<String, dynamic>;
+        final lat = (data['latitude'] as num?)?.toDouble();
+        final lon = (data['longitude'] as num?)?.toDouble();
+        if (lat != null && lon != null) {
+          return UserLocation(
+            latitude: lat,
+            longitude: lon,
+            city: data['city']?.toString() ?? 'Cochin',
+            region: data['region']?.toString() ?? 'Kerala',
+            country: data['country_name']?.toString() ?? 'India',
+            zip: data['postal']?.toString() ?? '682030',
+            query: data['ip']?.toString() ?? '',
+          );
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<UserLocation> getCurrentLocation() async {
     if (kIsWeb) {
       // 1. Bypass Geolocator to prevent Platform._version errors on Web/Chrome
-      try {
-        final url = Uri.parse('http://ip-api.com/json');
-        final response = await http.get(url).timeout(const Duration(seconds: 4));
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['status'] == 'success') {
-            return UserLocation(
-              latitude: (data['lat'] as num).toDouble(),
-              longitude: (data['lon'] as num).toDouble(),
-              city: data['city'] ?? 'Cochin',
-              region: data['regionName'] ?? 'Kerala',
-              country: data['country'] ?? 'India',
-              zip: data['zip'] ?? '682030',
-              query: data['query'] ?? '',
-            );
-          }
-        }
-      } catch (_) {}
+      final ipLoc = await _fetchIpLocation();
+      if (ipLoc != null) {
+        return ipLoc;
+      }
       return UserLocation.keralaDefault();
     }
 
@@ -80,8 +90,10 @@ class LocationService {
         if (permission == LocationPermission.whileInUse ||
             permission == LocationPermission.always) {
           final position = await Geolocator.getCurrentPosition(
-            desiredAccuracy: LocationAccuracy.high,
-            timeLimit: const Duration(seconds: 5),
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 5),
+            ),
           );
 
           // Reverse geocode using OpenStreetMap Nominatim API (Free & No Key required)
@@ -124,25 +136,11 @@ class LocationService {
       // Fall back to IP Geolocation on error
     }
 
-    // 3. Fallback to free IP location
-    try {
-      final url = Uri.parse('http://ip-api.com/json');
-      final response = await http.get(url).timeout(const Duration(seconds: 4));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['status'] == 'success') {
-          return UserLocation(
-            latitude: (data['lat'] as num).toDouble(),
-            longitude: (data['lon'] as num).toDouble(),
-            city: data['city'] ?? 'Cochin',
-            region: data['regionName'] ?? 'Kerala',
-            country: data['country'] ?? 'India',
-            zip: data['zip'] ?? '682030',
-            query: data['query'] ?? '',
-          );
-        }
-      }
-    } catch (_) {}
+    // 3. Fallback to HTTPS IP geolocation
+    final ipLoc = await _fetchIpLocation();
+    if (ipLoc != null) {
+      return ipLoc;
+    }
 
     // 4. Ultimate fallback to Default Kerala Location
     return UserLocation.keralaDefault();

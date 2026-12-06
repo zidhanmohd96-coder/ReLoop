@@ -3,7 +3,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../theme.dart';
 import '../home_screen.dart';
@@ -116,24 +115,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
     }
   }
 
-  void _liveLocation() {
-    const LocationSettings locationSettings = LocationSettings(
-      accuracy: LocationAccuracy.high,
-      distanceFilter: 100,
-    );
-    Geolocator.getPositionStream(locationSettings: locationSettings).listen((
-      Position position,
-    ) {
-      if (mounted) {
-        setState(() {
-          _lat = position.latitude;
-          _long = position.longitude;
-          _currentAddress = '$_lat, $_long';
-        });
-      }
-    });
-  }
-
   void _continueToHome() {
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
@@ -149,22 +130,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
           transitionDuration: const Duration(milliseconds: 1000),
         ),
       );
-    }
-  }
-
-  void _openInMaps() async {
-    if (_lat.toString().isEmpty || _long.toString().isEmpty) return;
-    final url = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$_lat,$_long',
-    );
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Could not open maps.')));
-      }
     }
   }
 
@@ -219,11 +184,11 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                                         (isDark
                                                 ? const Color(0xFF1E293B)
                                                 : Colors.white)
-                                            .withOpacity(0.1),
+                                            .withValues(alpha: 0.1),
                                         (isDark
                                                 ? const Color(0xFF1E293B)
                                                 : Colors.white)
-                                            .withOpacity(0.8),
+                                            .withValues(alpha: 0.8),
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -332,7 +297,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                     ),
                     border: isDark
                         ? Border.all(
-                            color: Colors.white.withOpacity(0.08),
+                            color: Colors.white.withValues(alpha: 0.08),
                             width: 1,
                           )
                         : null,
@@ -386,7 +351,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                                             (isDark
                                                     ? AppTheme.mintGreen
                                                     : AppTheme.leafGreen)
-                                                .withOpacity(0.1),
+                                                .withValues(alpha: 0.1),
                                         shape: BoxShape.circle,
                                       ),
                                       child: Icon(
